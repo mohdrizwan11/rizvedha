@@ -2,9 +2,7 @@ import { useMemo, useState } from "react";
 import littleBoyBank from "../data/pyqs/littleBoyBank.json";
 import { PageHead } from "../components/Layout";
 import { Icon } from "../components/Icon";
-import { QuizDeck } from "../components/Quiz";
-import { useStore } from "../lib/store";
-import type { Question } from "../lib/content";
+import { RankedQuiz, type RankedQuestion } from "../components/RankedQuiz";
 
 type LittleBoyQ = {
   id: string;
@@ -30,196 +28,214 @@ const SUBJECTS_LIST = [
 const EXAMS_LIST = ["All", "CGL", "CHSL", "CPO", "MTS", "NDA", "CDS"];
 
 export default function Pyqs() {
-  const { recordQuiz } = useStore();
   const [subject, setSubject] = useState("All");
   const [exam, setExam] = useState("All");
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(0);
-  const [picked, setPicked] = useState<Record<string, string>>({});
-  const [sprint, setSprint] = useState<Question[] | null>(null);
-  const [sprintKey, setSprintKey] = useState(0);
+  const [count, setCount] = useState(25);
+  const [mode, setMode] = useState<"ranked" | "practice">("ranked");
+  const [session, setSession] = useState<{ questions: RankedQuestion[]; key: number; label: string; mode: "ranked" | "practice" } | null>(null);
 
   const filtered = useMemo(() => {
-    const qLower = query.trim().toLowerCase();
     return ALL_PYQS.filter((item) => {
       const subOk = subject === "All" || item.subject === subject;
       const exOk = exam === "All" || (item.exam || "").toUpperCase().includes(exam);
-      const txtOk =
-        !qLower ||
-        item.question.toLowerCase().includes(qLower) ||
-        (item.exam || "").toLowerCase().includes(qLower) ||
-        item.explanation.toLowerCase().includes(qLower);
-      return subOk && exOk && txtOk;
+      return subOk && exOk;
     });
-  }, [subject, exam, query]);
+  }, [subject, exam]);
 
-  const startSprint = () => {
-    const pool = filtered.length >= 5 ? filtered : ALL_PYQS;
-    const chosen = [...pool]
+  const startTest = (overrideSubj?: string, overrideCount?: number, overrideMode?: "ranked" | "practice") => {
+    const s = overrideSubj ?? subject;
+    const m = overrideMode ?? mode;
+    const pool = ALL_PYQS.filter((item) => {
+      const subOk = s === "All" || item.subject === s;
+      const exOk = exam === "All" || (item.exam || "").toUpperCase().includes(exam);
+      return subOk && exOk;
+    });
+    const base = pool.length > 0 ? pool : ALL_PYQS;
+    const n = overrideCount ?? count;
+    const chosen = [...base]
       .sort(() => Math.random() - 0.5)
-      .slice(0, 20)
-      .map((item) => ({
-        q: `[${item.exam}] ${item.question}`,
-        options: item.options,
-        answer: item.correct,
-        source: `${item.explanation} (${item.exam})`,
-        subject: item.subject,
+      .slice(0, Math.min(n, base.length))
+      .map((q) => ({
+        id: q.id,
+        question: q.question,
+        options: q.options,
+        correct: q.correct,
+        explanation: q.explanation,
+        subject: q.subject,
+        exam: q.exam,
       }));
-    setSprintKey((k) => k + 1);
-    setSprint(chosen);
+    setSession((prev) => ({
+      questions: chosen,
+      key: (prev?.key || 0) + 1,
+      label: `${s} PYQ ${m === "ranked" ? "Ranked Test" : "Practice"}`,
+      mode: m,
+    }));
   };
 
-  if (sprint) {
+  if (session) {
     return (
       <div className="page">
-        <div className="row spread" style={{ marginBottom: 16 }}>
-          <button className="btn btn--ghost btn--sm" onClick={() => setSprint(null)}>
-            <Icon name="ArrowLeft" /> Back to PYQ Bank
-          </button>
-          <span className="chip chip--accent">{subject} · {sprint.length} PYQs</span>
-        </div>
-        <QuizDeck
-          key={sprintKey}
-          questions={sprint}
-          title={`Little Boy PYQ Sprint (${subject})`}
-          onRestart={startSprint}
+        <RankedQuiz
+          key={session.key}
+          title={session.label}
+          questions={session.questions}
+          mode={session.mode}
+          minutes={Math.max(5, Math.ceil(session.questions.length * 0.6))}
+          onExit={() => setSession(null)}
+          onRestart={() => startTest(subject, session.questions.length, session.mode)}
         />
       </div>
     );
   }
 
-  const pageSize = 15;
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const slice = filtered.slice(page * pageSize, (page + 1) * pageSize);
-
   return (
     <div className="page">
       <PageHead
-        eyebrow="Parmar SSC Little Boy · Real Exam Archive"
-        title={`PYQ Arena (${ALL_PYQS.length} Questions)`}
-        sub="Real SSC CGL, CHSL, CPO, MTS, NDA & CDS previous year questions with verified answers and solutions."
+        eyebrow="Parmar SSC Little Boy · CBT Test Engine"
+        title={`PYQ Ranked Arena (${ALL_PYQS.length} PYQs)`}
+        sub="Solve real SSC CGL, CHSL, CPO, MTS & Defence PYQs one question at a time with timer, question palette, and All-India Rank."
         right={
-          <button className="btn btn--accent" onClick={startSprint}>
-            <Icon name="Zap" /> Start 20-Q PYQ Sprint
+          <button className="btn btn--accent" onClick={() => startTest()}>
+            <Icon name="Trophy" /> Start {Math.min(count, Math.max(1, filtered.length))}-Q {mode === "ranked" ? "Ranked Test" : "Practice"}
           </button>
         }
       />
 
-      <div className="card card--pad stack" style={{ gap: 12, marginBottom: 18 }}>
-        <div className="searchbar" style={{ width: "100%" }}>
-          <Icon name="Search" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(0);
-            }}
-            placeholder="Search PYQs (e.g., Ashoka, Solar System, Article 32, CGL 2024)..."
-            style={{ width: "100%", border: 0, background: "transparent", outline: "none", color: "inherit" }}
-          />
-        </div>
+      {/* Quick-launch presets */}
+      <div className="game-grid" style={{ marginBottom: 18 }}>
+        <button
+          className="game-card"
+          style={{ background: "linear-gradient(140deg,#0f172a,#0e7490 80%)", textAlign: "left", border: 0, cursor: "pointer" }}
+          onClick={() => startTest("All", 25, "ranked")}
+        >
+          <div className="game-card__icon"><Icon name="Trophy" /></div>
+          <b>SSC CGL 25-Q Ranked Mock</b>
+          <span>15 mins · +2.0 / -0.5 marking · Percentile &amp; Rank</span>
+        </button>
 
-        <div className="row wrap" style={{ gap: 6 }}>
-          {SUBJECTS_LIST.map((s) => (
-            <button
-              key={s}
-              className={`chip${subject === s ? " chip--accent" : ""}`}
-              style={{ cursor: "pointer" }}
-              onClick={() => {
-                setSubject(s);
-                setPage(0);
-              }}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
+        <button
+          className="game-card"
+          style={{ background: "linear-gradient(140deg,#b45309,#ea580c 80%)", textAlign: "left", border: 0, cursor: "pointer" }}
+          onClick={() => startTest("Geography", 20, "ranked")}
+        >
+          <div className="game-card__icon"><Icon name="Globe2" /></div>
+          <b>Geography PYQ Test</b>
+          <span>Solar System, Earth, Rivers, Passes &amp; Soils</span>
+        </button>
 
-        <div className="row wrap" style={{ gap: 6 }}>
-          {EXAMS_LIST.map((ex) => (
-            <button
-              key={ex}
-              className={`chip${exam === ex ? " chip--accent" : ""}`}
-              style={{ cursor: "pointer" }}
-              onClick={() => {
-                setExam(ex);
-                setPage(0);
-              }}
-            >
-              {ex === "All" ? "All Exams" : ex}
-            </button>
-          ))}
-          <span className="tiny muted" style={{ marginLeft: "auto" }}>
-            Showing {filtered.length} matching PYQs
-          </span>
-        </div>
+        <button
+          className="game-card"
+          style={{ background: "linear-gradient(140deg,#4338ca,#7c3aed 80%)", textAlign: "left", border: 0, cursor: "pointer" }}
+          onClick={() => startTest("History", 20, "ranked")}
+        >
+          <div className="game-card__icon"><Icon name="Landmark" /></div>
+          <b>History PYQ Test</b>
+          <span>Ancient, Medieval &amp; Freedom Struggle</span>
+        </button>
+
+        <button
+          className="game-card"
+          style={{ background: "linear-gradient(140deg,#15803d,#059669 80%)", textAlign: "left", border: 0, cursor: "pointer" }}
+          onClick={() => startTest("All", 15, "practice")}
+        >
+          <div className="game-card__icon"><Icon name="Zap" /></div>
+          <b>Instant Practice Mode</b>
+          <span>15 PYQs · Immediate answer &amp; solution</span>
+        </button>
       </div>
 
-      <div className="stack" style={{ gap: 14 }}>
-        {slice.map((item, idx) => {
-          const userPick = picked[item.id];
-          return (
-            <div key={item.id} className="card card--pad stack" style={{ gap: 12 }}>
-              <div className="row spread wrap" style={{ gap: 8 }}>
-                <span className="chip">
-                  Q{page * pageSize + idx + 1} · {item.subject}
-                </span>
-                <span className="chip chip--accent">{item.exam}</span>
-              </div>
-              <p className="quiz__q" style={{ margin: 0 }}>{item.question}</p>
-              <div className="quiz__opts">
-                {item.options.map((opt, oIdx) => {
-                  let cls = "opt";
-                  if (userPick !== undefined) {
-                    if (opt === item.correct) cls += " ok";
-                    else if (userPick === opt) cls += " bad";
-                  }
-                  return (
-                    <button
-                      key={oIdx}
-                      className={cls}
-                      disabled={userPick !== undefined}
-                      onClick={() => {
-                        setPicked((p) => ({ ...p, [item.id]: opt }));
-                        recordQuiz(item.subject, opt === item.correct);
-                      }}
-                    >
-                      <span className="opt__k">{String.fromCharCode(65 + oIdx)}</span>
-                      <span>{opt}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              {userPick !== undefined && (
-                <div className="fact" style={{ fontSize: ".88rem" }}>
-                  <b>{userPick === item.correct ? "Correct (+XP)" : `Answer: ${item.correct}`}</b> — {item.explanation}
-                </div>
-              )}
+      {/* Custom Test Builder */}
+      <div className="card card--pad stack" style={{ gap: 16 }}>
+        <div className="row spread wrap">
+          <div>
+            <div className="eyebrow">Custom Test Builder</div>
+            <h2 style={{ margin: 0 }}>Configure Your PYQ Test</h2>
+          </div>
+          <span className="chip chip--accent">{filtered.length} PYQs available</span>
+        </div>
+
+        <div className="stack" style={{ gap: 6 }}>
+          <span className="tiny muted" style={{ fontWeight: 700 }}>1. SUBJECT</span>
+          <div className="row wrap" style={{ gap: 6 }}>
+            {SUBJECTS_LIST.map((s) => {
+              const c = s === "All" ? ALL_PYQS.length : ALL_PYQS.filter((x) => x.subject === s).length;
+              return (
+                <button
+                  key={s}
+                  className={`chip${subject === s ? " chip--accent" : ""}`}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => setSubject(s)}
+                >
+                  {s} ({c})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="stack" style={{ gap: 6 }}>
+          <span className="tiny muted" style={{ fontWeight: 700 }}>2. EXAM FILTER</span>
+          <div className="row wrap" style={{ gap: 6 }}>
+            {EXAMS_LIST.map((ex) => (
+              <button
+                key={ex}
+                className={`chip${exam === ex ? " chip--accent" : ""}`}
+                style={{ cursor: "pointer" }}
+                onClick={() => setExam(ex)}
+              >
+                {ex === "All" ? "All Exams" : ex}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="row wrap" style={{ gap: 18 }}>
+          <div className="stack" style={{ gap: 6 }}>
+            <span className="tiny muted" style={{ fontWeight: 700 }}>3. QUESTIONS</span>
+            <div className="row" style={{ gap: 6 }}>
+              {[10, 25, 50, 100].map((n) => (
+                <button
+                  key={n}
+                  className={`chip${count === n ? " chip--accent" : ""}`}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => setCount(n)}
+                >
+                  {n} Qs
+                </button>
+              ))}
             </div>
-          );
-        })}
-      </div>
+          </div>
 
-      {pageCount > 1 && (
-        <div className="row spread" style={{ marginTop: 18 }}>
-          <button
-            className="btn btn--ghost btn--sm"
-            disabled={page === 0}
-            onClick={() => setPage((p) => Math.max(0, p - 1))}
-          >
-            <Icon name="ChevronLeft" /> Previous 15
-          </button>
-          <span className="tiny muted">Page {page + 1} of {pageCount}</span>
-          <button
-            className="btn btn--sm"
-            disabled={page + 1 >= pageCount}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next 15 <Icon name="ChevronRight" />
+          <div className="stack" style={{ gap: 6 }}>
+            <span className="tiny muted" style={{ fontWeight: 700 }}>4. MODE</span>
+            <div className="row" style={{ gap: 6 }}>
+              <button
+                className={`chip${mode === "ranked" ? " chip--accent" : ""}`}
+                style={{ cursor: "pointer" }}
+                onClick={() => setMode("ranked")}
+              >
+                Ranked CBT (+2 / -0.5)
+              </button>
+              <button
+                className={`chip${mode === "practice" ? " chip--accent" : ""}`}
+                style={{ cursor: "pointer" }}
+                onClick={() => setMode("practice")}
+              >
+                Instant Check
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="row spread wrap" style={{ paddingTop: 10, borderTop: "1px solid var(--line)" }}>
+          <span className="tiny muted">
+            Single-question CBT view with question palette &amp; All-India percentile ranking.
+          </span>
+          <button className="btn btn--accent" disabled={filtered.length === 0} onClick={() => startTest()}>
+            Launch Quiz ({Math.min(count, filtered.length)} Qs) <Icon name="ArrowRight" />
           </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }

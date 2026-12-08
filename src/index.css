@@ -615,15 +615,18 @@ table.data tr:nth-child(even) td { background: rgba(27, 35, 48, 0.012); }
   .explore-toolbar__search { max-width: none; }
 
   .tabbar {
-    display: grid; grid-template-columns: repeat(5, 1fr);
+    display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
-    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--paper-2) 92%, transparent);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--paper-2) 94%, transparent);
     backdrop-filter: blur(18px); border-top: 1px solid var(--line);
   }
+  .tabbar::-webkit-scrollbar { display: none; }
   .tab {
+    flex: 1 0 64px;
     display: flex; flex-direction: column; align-items: center; gap: 3px;
-    font-size: 0.6rem; font-weight: 700; color: var(--muted); padding: 4px 0; border-radius: 12px;
+    font-size: 0.6rem; font-weight: 700; color: var(--muted); padding: 4px 2px; border-radius: 12px;
+    white-space: nowrap;
   }
   .tab svg { width: 21px; height: 21px; stroke-width: 1.9; }
   .tab.active { color: var(--accent-ink); }
@@ -1458,5 +1461,35 @@ kbd {
   .cmdk { padding: 54px 10px 10px; align-items: flex-start; }
   .cmdk__panel { max-height: calc(100vh - 76px); border-radius: 16px; }
   .to-top { right: 14px; bottom: calc(78px + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- Ranked CBT Quiz & Single-Screen Cards ---------- */
+.opt.selected { border-color: var(--accent); background: var(--accent-soft); }
+.opt.selected .opt__key { background: var(--accent); color: #fff; }
+.cbt-shell { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; }
+.cbt-palette {
+  position: sticky; top: calc(var(--topbar-h) + 12px);
+  padding: 16px; border-radius: var(--radius-lg); background: var(--card); border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.cbt-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.cbt-num {
+  height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper-2);
+  font-size: 0.78rem; font-weight: 700; cursor: pointer; color: var(--ink-soft); transition: all 0.14s;
+}
+.cbt-num.is-current { border: 2px solid var(--accent); color: var(--ink); font-weight: 800; }
+.cbt-num.is-answered { background: #16a34a; border-color: #16a34a; color: #fff; }
+.cbt-num.is-marked { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+.cbt-num.is-visited { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.rank-hero {
+  border-radius: var(--radius-xl); padding: 24px; color: #fff;
+  background: linear-gradient(135deg, #0f172a, #1e293b 55%, #0e7490);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; align-items: center;
+}
+.rank-stat b { display: block; font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; }
+.rank-stat span { font-size: 0.74rem; opacity: 0.78; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; }
+@media (max-width: 980px) {
+  .cbt-shell { grid-template-columns: 1fr; }
+  .cbt-palette { position: static; }
 }
 
