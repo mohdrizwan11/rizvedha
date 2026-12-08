@@ -18,6 +18,8 @@ import Progress from "./pages/Progress";
 import About from "./pages/About";
 import SearchPage from "./pages/SearchPage";
 import Bookmarks from "./pages/Bookmarks";
+import Pyqs from "./pages/Pyqs";
+import CurrentAffairs from "./pages/CurrentAffairs";
 import { recordHit } from "./lib/analytics";
 
 function Analytics() {
@@ -60,6 +62,8 @@ export default function App() {
         <Route path="/about" element={<About />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/bookmarks" element={<Bookmarks />} />
+        <Route path="/pyqs" element={<Pyqs />} />
+        <Route path="/current-affairs" element={<CurrentAffairs />} />
         <Route path="*" element={<div className="page empty"><h1>Lost in the syllabus</h1><a className="btn" href="/">Go home</a></div>} />
       </Routes>
     </Layout>

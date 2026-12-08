@@ -9,7 +9,7 @@ import {
   Accessibility, Send, Settings2, FlameKindling, CalendarDays, Activity, PieChart, Printer,
   Menu, Sun, Moon, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Mail,
   MessageCircle, LogIn, LogOut, Heart, ArrowUpRight, ShieldCheck, Sparkle, UserRound,
-  Command, CornerDownLeft, ArrowUp
+  Command, CornerDownLeft, ArrowUp, Newspaper
 } from "lucide-react";
 import type { LucideProps } from "lucide-react";
 
@@ -41,7 +41,7 @@ const registry = {
   Accessibility, Send, Settings2, FlameKindling, CalendarDays, Activity, PieChart, Printer,
   Menu, Sun, Moon, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Github: GithubMark, Mail,
   MessageCircle, LogIn, LogOut, Heart, ArrowUpRight, ShieldCheck, Sparkle, UserRound,
-  Command, CornerDownLeft, ArrowUp,
+  Command, CornerDownLeft, ArrowUp, Newspaper,
 } as const;
 
 export type IconName = keyof typeof registry;

@@ -35,3 +35,6 @@ OWNER-SETUP.md
 *.njsproj
 *.sln
 *.sw?
+
+# Large reference PDFs
+resources/*.pdf

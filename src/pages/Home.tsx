@@ -132,6 +132,14 @@ export default function Home() {
           <div className="quick__icon" style={{ background: "#eef2ff", color: "#4338ca" }}><Icon name="Brain" /></div>
           <div><b>Fact or Bluff</b><span>Spot the tampered statement</span></div>
         </Link>
+        <Link to="/pyqs" className="quick">
+          <div className="quick__icon" style={{ background: "#fef3c7", color: "#b45309" }}><Icon name="Award" /></div>
+          <div><b>Little Boy PYQs</b><span>Verified SSC CGL, CHSL, CPO &amp; MTS PYQs</span></div>
+        </Link>
+        <Link to="/current-affairs" className="quick">
+          <div className="quick__icon" style={{ background: "#ecfdf5", color: "#059669" }}><Icon name="Newspaper" /></div>
+          <div><b>Current Affairs 2026</b><span>Year-end digest, one-liners &amp; quiz</span></div>
+        </Link>
         <Link to="/search" className="quick">
           <div className="quick__icon" style={{ background: "#eafaf1", color: "#15803d" }}><Icon name="Search" /></div>
           <div><b>Search 6,000+ facts</b><span>Find any topic in a second</span></div>

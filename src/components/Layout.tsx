@@ -13,6 +13,8 @@ const NAV = [
   { to: "/learn", label: "Learn", icon: "BookOpen" },
   { to: "/visuals", label: "Visuals", icon: "Eye" },
   { to: "/explore", label: "Explore", icon: "Compass" },
+  { to: "/pyqs", label: "PYQs", icon: "Award" },
+  { to: "/current-affairs", label: "2026 CA", icon: "Newspaper" },
   { to: "/games", label: "Games", icon: "Gamepad2" },
   { to: "/progress", label: "Progress", icon: "Activity" },
 ];
@@ -159,7 +161,7 @@ function RailBody({
 
       <div className="rail__nav">
         <div className="rail__label">Study</div>
-        {NAV.slice(0, 5).map((n) => (
+        {NAV.map((n) => (
           <NavLink
             key={n.to}
             to={n.to}

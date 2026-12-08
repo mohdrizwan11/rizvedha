@@ -7,6 +7,7 @@ import { Icon } from "../components/Icon";
 import { QuizDeck } from "../components/Quiz";
 import { Ring } from "../components/ui";
 import { CHAPTER_VISUALS, VizDiagram, vizBySlug } from "../components/visuals";
+import littleBoyBank from "../data/pyqs/littleBoyBank.json";
 
 function FactText({ text }: { text: string }) {
   return (
@@ -73,10 +74,46 @@ export default function ChapterPage() {
     return () => obs.disconnect();
   }, [chapter, seen, markSection]);
 
-  const quiz = useMemo(
-    () => (chapter && meta ? quizFromChapter(chapter, meta.subject, 10) : []),
-    [chapter, meta, retry],
-  );
+  const quiz = useMemo(() => {
+    if (!chapter || !meta) return [];
+    const auto = quizFromChapter(chapter, meta.subject, 6);
+    const subjMap: Record<string, string> = {
+      geography: "Geography",
+      history: "History",
+      polity: "Indian Polity & Constitution",
+      economy: "Economics",
+      science: "General Science",
+      biology: "General Science",
+      physics: "General Science",
+      chemistry: "General Science",
+      environment: "Geography",
+      staticgk: "Static GK & Culture",
+    };
+    const lbSubj = subjMap[meta.subject] || "Static GK & Culture";
+    const words = meta.title.toLowerCase().split(/\W+/).filter((w) => w.length > 3);
+    const allLb = (littleBoyBank.questions || []) as Array<{
+      subject: string;
+      exam: string;
+      question: string;
+      options: string[];
+      correct: string;
+      explanation: string;
+    }>;
+    const matched = allLb
+      .filter((q) => q.subject === lbSubj && words.some((w) => q.question.toLowerCase().includes(w)))
+      .slice(0, 6);
+    const extra = matched.length >= 3
+      ? matched
+      : [...matched, ...allLb.filter((q) => q.subject === lbSubj && !matched.includes(q)).slice(0, 5 - matched.length)];
+    const lbQuestions = extra.map((q) => ({
+      q: `[${q.exam}] ${q.question}`,
+      options: q.options,
+      answer: q.correct,
+      source: q.explanation,
+      subject: meta.subject,
+    }));
+    return [...lbQuestions, ...auto].slice(0, 12);
+  }, [chapter, meta, retry]);
   const cards = useMemo(() => (chapter ? keyFacts(chapter, 16) : []), [chapter]);
 
   if (!meta) return <div className="page empty">Chapter not found.</div>;
